@@ -1,0 +1,6 @@
+{
+  "version": "1.2.0",
+  "file": "downloads/podwork-1.2.0.zip",
+  "sha256": "9ef7436908f8996674be8d74b3952e0ac5fc08e5e74758d5d6e3b3fff2e3c186",
+  "notes": "- The app is now called Podwork. Your key, settings and past jobs carry over.\n- It finds new versions by itself and installs them with one button.\n- Connections can update the PC's job receiver when no job is running.\n- You choose which app opens results the first time you open one."
+}
