@@ -35,13 +35,15 @@ function alike(past, sig, els, within) {
     return r > within || r < 1 / within || (Math.min(n, size) < 60 && (r > 1.5 || r < 1 / 1.5)) ? null : { ...p, same: false, scale: r ** (a.task === 'sp' ? 2.5 : 3) };
   }).filter(Boolean);
 }
+/** Average % of the PC that other programs used during a job, from its { n, sum }. From SLOW up, the job counts as slowed. */
+const SLOW = 25, otherUse = (o) => Math.round(o.sum / o.n), slowed = (p) => p.other >= SLOW;
 /** { n, why }: how many cores to use. load is the share of the PC that other programs use, or null. */
 function suggestCores(past, sig, els, cpus, load) {
   const opts = CORES.filter((c) => c <= (cpus || 8)), atoms = Object.values(els).reduce((a, b) => a + b, 0), top = opts[opts.length - 1];
   let n = Math.min(top, atoms <= 5 ? 2 : atoms <= 12 ? 4 : atoms < 80 ? 6 : 8);
   let why = n === 8 ? 'A molecule this large should gain from every core.' : n === 6 ? 'On your PC, caffeine ran as fast on 6 cores as on 8.' : 'Small molecules gain little from more cores.';
   const best = {};
-  alike(past, sig, els, 1.25).forEach((p) => { if (opts.includes(p.cores)) best[p.cores] = Math.min(best[p.cores] || Infinity, p.seconds * p.scale); });
+  alike(past, sig, els, 1.25).filter((p) => !slowed(p)).forEach((p) => { if (opts.includes(p.cores)) best[p.cores] = Math.min(best[p.cores] || Infinity, p.seconds * p.scale); });
   const tried = Object.keys(best).map(Number);
   if (tried.length > 1) { const fast = Math.min(...Object.values(best)); n = Math.min(...tried.filter((c) => best[c] <= fast * 1.1)); why = `It was the best choice in your past jobs like this one, which used ${tried.join(', ').replace(/, (\d+)$/, ' and $1')} cores.`; }
   if (load >= 25 && cpus) {
@@ -58,13 +60,17 @@ const roughly = (s) => (s < 50 ? `${Math.max(10, Math.round(s / 10) * 10)} s` : 
 function guessTime(past, sig, els, cores) {
   let near = alike(past, sig, els, 2.5); const same = near.filter((p) => p.same); if (same.length) near = same;
   if (!near.length) return '';
+  // Runs from when the PC was busy with something else only count if there's nothing better.
+  const calm = near.filter((p) => !slowed(p)), busy = !calm.length, left = busy ? 0 : near.length - calm.length;
+  if (!busy) near = calm;
+  const note = busy ? ' The PC was busy with other programs then, so it may be faster now.' : left ? ` ${left === 1 ? 'One run' : left + ' runs'} from when the PC was busy ${left === 1 ? 'isn’t' : 'aren’t'} counted.` : '';
   if (!same.length) near = near.sort((a, b) => Math.abs(Math.log(a.scale)) - Math.abs(Math.log(b.scale))).slice(0, 5);
   const small = Object.values(els).reduce((a, b) => a + b, 0) <= 12;       // too small for cores to matter much
   const t = near.map((p) => p.seconds * p.scale * (small ? 1 : pace(cores) / pace(p.cores))).sort((a, b) => a - b), mid = t[Math.floor((t.length - 1) / 2)], slow = t[t.length - 1];
   const from = plural(near.length, 'past job') + (same.length ? ' with the same shape and settings' : ' like this one');
-  if (same.length) return `About ${roughly(mid)}, from ${from}.${slow > mid * 2 ? ` It has also taken ${roughly(slow)}, so a busy PC may slow it down.` : ''}`;
+  if (same.length) return `About ${roughly(mid)}, from ${from}.${slow > mid * 2 ? ` It has also taken ${roughly(slow)}, so a busy PC may slow it down.` : ''}${note}`;
   const a = roughly(mid / 2), b = roughly(mid * 2);
-  return `Somewhere from ${a} to ${b}, going by ${from}.`;
+  return `Somewhere from ${a} to ${b}, going by ${from}.${note}`;
 }
 
 // ---- separate pieces ----

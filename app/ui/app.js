@@ -81,7 +81,7 @@ class App extends Component {
       await this.checkBusy();
     }).finally(() => this.setState({ pcRun: false })); };
     if (old && v) return { text: `The PC’s job receiver is version ${v}. Version ${s.pcNew} came with this app.`, btn: 'Update the PC', go, run: s.pcRun };
-    if (old) return { text: 'The PC’s job receiver is too old to update from here. Copy the setup files to the PC and run pc-setup.ps1 once more, with no job running. After that, this app can do it.', btn: '', files };
+    if (old) return { text: 'The PC’s job receiver is too old to update from here. Copy the setup files to the PC and run pc-setup.ps1 once more, with no job running. After that, this app can do it.', btn: 'I’ve run it', go: () => this.checkBusy(), run: !!s.load.run, files };
     return { text: 'The part of the job receiver that runs in Windows changed. Copy the setup files to the PC and run pc-setup.ps1 once more, with no job running.', btn: 'I’ve run it', go, run: s.pcRun, files };
   }
   /** How the PC's load reads on screen. */
@@ -188,6 +188,7 @@ class App extends Component {
         n = 1; show({ n, st: 'run' });
       }
       const p = await call('ping');
+      this.checkBusy();                                          // so a message about an old job receiver goes away
       if (!still()) return;
       if (p.cores) this.setState((s) => ({ conn: { pc: { ...s.conn.pc, cpus: p.cores } } }));
       if (!p.orca) return show({ n: 3, st: 'fail', why: 'The job receiver works, but ORCA isn’t where it expects it. Run the PC setup script again after installing ORCA.' });
@@ -244,6 +245,7 @@ class App extends Component {
       if ('gap' in x) row('HOMO–LUMO gap', `${x.gap.toFixed(2)} eV`);
       if ('dipole' in x) row('Dipole', `${x.dipole.toFixed(2)} D`);
       if ('seconds' in x) row('Run time', time(x.seconds));
+      if (j.other) row('Other programs', `about ${otherUse(j.other)}% of the PC${otherUse(j.other) >= SLOW ? ', so it may have run slower' : ''}`);
     }
     const now = { sending: 'On its way to the PC.', waiting: 'On the PC. It starts by itself when the job before it ends.', running: this.progress(j) + (j.started ? ` Running for ${time(Math.max(0, s.now / 1000 - j.started))}.` : ''), returning: 'Finished. Copying the results to this Mac.' }[j.state] || '';
     const act = (name) => () => this.try(() => call(name, j.id));

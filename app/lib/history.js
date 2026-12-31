@@ -1,5 +1,5 @@
 // What finished jobs cost, kept apart from the job list so removing a job doesn't lose it.
-// Entry: { id, sig, cores, seconds, els: { C: 8, H: 10, ... } }
+// Entry: { id, sig, cores, seconds, els: { C: 8, H: 10, ... }, other }. other is the average % of the PC that other programs used, if it's known.
 const fs = require('fs'), path = require('path'), store = require('./store');
 
 class History {
@@ -13,7 +13,7 @@ class History {
       const L = fs.readFileSync(path.join(dir, j.inputs.find((f) => /\.xyz$/.test(f))), 'utf8').split('\n');
       L.slice(2, 2 + +L[0]).forEach((l) => { const e = l.trim().split(/\s+/)[0]; els[e] = (els[e] || 0) + 1; });
     } catch { return; }                              // the folder was moved, so this job can't be used
-    this.list.push({ id: j.remote, sig: j.sig, cores: j.cores, seconds: j.result.seconds, els });
+    this.list.push({ id: j.remote, sig: j.sig, cores: j.cores, seconds: j.result.seconds, els, ...(j.other ? { other: Math.round(j.other.sum / j.other.n) } : {}) });
     this.list = this.list.slice(-1000);
     store.save(this.file, this.list);
   }

@@ -13,7 +13,7 @@ class Direct {
     Object.assign(this, { device, dataDir, resultsDir, changed, finished, poll, retry });
     this.file = path.join(dataDir, 'jobs.json');
     this.jobs = store.load(this.file, []);
-    this.busy = false; this.timer = null; this.woke = 0;
+    this.busy = false; this.timer = null; this.woke = 0; this.looked = {};
   }
 
   save() { store.save(this.file, this.jobs); this.changed(this.jobs); }
@@ -83,8 +83,23 @@ class Direct {
     const st = await this.device.ask(['status', j.remote]);
     if (st.state === 'received') { await this.device.ask(['start', j.remote]); return; }
     if (st.state === 'unknown') return this.end(j, 'failed', 'The PC no longer has this job. It may have been reinstalled.');
-    if (!FINAL.includes(st.state)) return this.set(j, { state: st.state === 'waiting' ? 'waiting' : 'running', progress: st.progress || {}, started: st.started });
+    if (!FINAL.includes(st.state)) {
+      this.set(j, { state: st.state === 'waiting' ? 'waiting' : 'running', progress: st.progress || {}, started: st.started });
+      if (st.state === 'running') await this.look(j);
+      return;
+    }
     await this.fetch(j, st);
+  }
+
+  /** Once a minute, notes how much of the PC its Windows programs use while the job runs. The PC's total can't be used, because it includes the job itself.
+   *  j.other is { n, sum, max } in percent. It stays empty with the Mac closed or an older job receiver, and never holds up the job. */
+  async look(j) {
+    if (Date.now() < (this.looked[j.remote] || 0)) return;
+    this.looked[j.remote] = Date.now() + this.poll * 12;
+    try {
+      const x = await this.device.ask(['load'], { timeout: 20000 }), use = Math.min(100, (x.top || []).reduce((a, t) => a + t[1], 0)), o = j.other || { n: 0, sum: 0, max: 0 };
+      this.set(j, { other: { n: o.n + 1, sum: o.sum + use, max: Math.max(o.max, use) } });
+    } catch (e) { if (/unknown command/.test(e.message)) this.looked[j.remote] = Infinity; }
   }
 
   async send(j) {
@@ -127,7 +142,7 @@ class Direct {
 
   end(j, state, why, more = {}) {
     this.set(j, { state, why, message: '', finished: Date.now(), ...more });
-    fs.writeFileSync(path.join(this.dir(j), 'summary.json'), JSON.stringify({ molecule: j.mol, job: j.what, project: j.project, note: j.note, state, why, sent: new Date(j.created).toISOString(), result: j.result || null }, null, 1));
+    fs.writeFileSync(path.join(this.dir(j), 'summary.json'), JSON.stringify({ molecule: j.mol, job: j.what, project: j.project, note: j.note, state, why, sent: new Date(j.created).toISOString(), otherProgramsPercent: j.other ? Math.round(j.other.sum / j.other.n) : null, result: j.result || null }, null, 1));
     this.finished(j);
   }
 

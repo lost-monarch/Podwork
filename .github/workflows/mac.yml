@@ -1,0 +1,15 @@
+name: Test on a Mac
+on: { push: { branches: ['test-*'] } }
+permissions: { contents: read }
+jobs:
+  mac:
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers && npm install --prefix /tmp/pw --no-save playwright-core@1
+      - run: bash test/mac.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "shots-${{ matrix.os }}", path: /tmp/shots, if-no-files-found: ignore }

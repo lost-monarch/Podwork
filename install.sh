@@ -7,7 +7,7 @@
 # except the swap while the app is open, says READY, and waits for the app to quit.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION=1.2.0
+VERSION=1.3.0
 ELECTRON=44.13.3
 SHA=ec1389a42e478861756d7d5d3ff57c32ae91ba925d364d6e3df1719fdef56ca6
 NAME="Podwork"
