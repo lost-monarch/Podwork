@@ -4,7 +4,7 @@ const { _electron } = require('playwright-core');
   w.setDefaultTimeout(15000);
   await w.waitForTimeout(3000);
   const ok = w.locator('[role=dialog] button').last(); if (await ok.count()) { console.log('notice:', (await w.locator('[role=dialog]').innerText()).slice(0, 80)); await ok.click(); }
-  await w.evaluate(async () => { const s = (await window.mac.load()).ok.settings; await window.mac.save({ ...s, seen: true, prefs: { ...(s.prefs || {}), project: 'kept' } }); });
+  await w.getByRole('button', { name: 'Add water, to test with' }).click(); await w.selectOption('#cores', '2'); await w.waitForTimeout(1500);
   await w.getByText('is available').waitFor(); await w.screenshot({ path: '/tmp/shots/offer.png' });
   const gone = new Promise((r) => app.on('close', r));
   await w.getByRole('button', { name: 'Update', exact: true }).click();

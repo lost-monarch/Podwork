@@ -23,6 +23,11 @@ NODE_PATH=/tmp/pw/node_modules node test/mac.js || { cat "$HOME/Library/Applicat
 for _ in $(seq 25); do [ "$(has 2>/dev/null)" = "$V" ] && running && break; sleep 1; done
 echo "after the update: version $(has || echo none), $(running && echo running || echo not running)"; pgrep -fl "Podwork|install.sh" || true; ls -la /Applications | grep -i podwork || true
 D="$HOME/Library/Application Support/ORCA Jobs"; ls -la "$D" "$D/update" 2>&1 | tail -30; cat "$D/update/log.txt" 2>/dev/null || echo "(no log left)"
-[ "$(has)" = "$V" ]; running; codesign --verify --deep --strict "$A"; sleep 5; screencapture -x /tmp/shots/updated.png || true
-[ ! -e "$HOME/Library/Application Support/ORCA Jobs/update" ]; grep -q '"project": *"kept"' "$HOME/Library/Application Support/ORCA Jobs/settings.json"; echo "PASS 1.2.0 updated itself to $V, reopened and kept its settings"
+[ "$(has)" = "$V" ] || { echo "FAIL: wrong version"; exit 1; }
+running || { echo "FAIL: not reopened"; exit 1; }
+codesign --verify --deep --strict "$A" || { echo "FAIL: signature"; exit 1; }
+sleep 3; screencapture -x /tmp/shots/updated.png || true
+[ ! -e "$D/update" ] || { echo "FAIL: update folder left"; exit 1; }
+grep -qE '"cores": *"?2\b' "$D/settings.json" || { echo "FAIL: settings lost"; cat "$D/settings.json"; exit 1; }
+echo "PASS 1.2.0 updated itself to $V, reopened and kept its settings"
 quit
