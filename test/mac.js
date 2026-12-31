@@ -10,4 +10,5 @@ const { _electron } = require('playwright-core');
   await w.getByRole('button', { name: 'Update', exact: true }).click();
   await Promise.race([gone, new Promise((_, no) => setTimeout(() => no(new Error('the app never quit to update')), 150000))]);
   console.log('PASS the app quit to be replaced');
+  process.exit(0);
 })().catch((e) => { console.log('FAIL', e.message); process.exit(1); });

@@ -19,10 +19,10 @@ P
 bash /tmp/old/podwork-1.2.0/install.sh; sleep 5; running; [ "$(has)" = 1.2.0 ]; quit
 rm -rf downloads latest.json latest.json.sig; python3 release.py /tmp/k.pem "- A test"; cp -R downloads latest.json latest.json.sig /tmp/up/
 (cd /tmp/up && exec python3 -m http.server 8123 --bind 127.0.0.1 >/tmp/server.log 2>&1) & S=$!; trap 'kill $S' EXIT; sleep 1
-NODE_PATH=/tmp/pw/node_modules node test/mac.js || { cat "$HOME/Library/Application Support/ORCA Jobs/update/log.txt" || true; exit 1; }
+T0=$SECONDS; NODE_PATH=/tmp/pw/node_modules node test/mac.js || { cat "$HOME/Library/Application Support/ORCA Jobs/update/log.txt" || true; exit 1; }
+echo "test script ended after $((SECONDS-T0)) s"
 for _ in $(seq 25); do [ "$(has 2>/dev/null)" = "$V" ] && running && break; sleep 1; done
-echo "after the update: version $(has || echo none), $(running && echo running || echo not running)"; pgrep -fl "Podwork|install.sh" || true; ls -la /Applications | grep -i podwork || true
-D="$HOME/Library/Application Support/ORCA Jobs"; ls -la "$D" "$D/update" 2>&1 | tail -30; cat "$D/update/log.txt" 2>/dev/null || echo "(no log left)"
+echo "swapped and reopened after $((SECONDS-T0)) s"; D="$HOME/Library/Application Support/ORCA Jobs"
 [ "$(has)" = "$V" ] || { echo "FAIL: wrong version"; exit 1; }
 running || { echo "FAIL: not reopened"; exit 1; }
 codesign --verify --deep --strict "$A" || { echo "FAIL: signature"; exit 1; }
