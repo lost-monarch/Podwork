@@ -1,6 +1,6 @@
 {
-  "version": "1.2.0",
-  "file": "downloads/podwork-1.2.0.zip",
-  "sha256": "9ef7436908f8996674be8d74b3952e0ac5fc08e5e74758d5d6e3b3fff2e3c186",
-  "notes": "- The app is now called Podwork. Your key, settings and past jobs carry over.\n- It finds new versions by itself and installs them with one button.\n- Connections can update the PC's job receiver when no job is running.\n- You choose which app opens results the first time you open one."
+  "version": "1.3.0",
+  "file": "downloads/podwork-1.3.0.zip",
+  "sha256": "cc34ca7158d162846be12885821095b8b179468a0332bad808dd3af6839dd12c",
+  "notes": "- The message about the PC's job receiver being too old goes away once you've run the PC setup.\n- Each job now saves how much of the PC other programs were using, shown with its results.\n- Time estimates and the recommended number of cores leave out runs from when the PC was busy."
 }

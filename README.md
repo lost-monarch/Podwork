@@ -37,6 +37,7 @@ In **New jobs**, press **Add water, to test with**, then **Review and send**.
 
 ## Good to know
 - Time estimates come from your own finished jobs of the same method and type, so new kinds of job have none at first. They are rough.
+- While a job runs, the app notes once a minute how much of the PC other programs use. A job that ran while they used 25% or more is left out of the time estimates when there are better ones to go by.
 - If a file holds separate pieces, such as a salt or stray waters, the app asks what to run. It never removes anything on its own.
 - The first time you open a result, the app asks which app to use, such as Avogadro. It opens ORCA's `.out` file, so Avogadro can play the vibrations.
 - Podwork is released under the MIT License. The parts it includes are listed in `NOTICES.txt`.
